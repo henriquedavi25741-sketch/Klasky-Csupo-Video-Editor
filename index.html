@@ -48,8 +48,25 @@ const presets=[
 ];
 let selected=0, sourceFile=null, ffmpeg=null, loaded=false, busy=false;
 function renderEffects(){ $('effects').innerHTML='';presets.forEach((p,i)=>{const b=document.createElement('button');b.className='effect'+(i===selected?' active':'');b.innerHTML='<span class="tag">PRESET '+String(i+1).padStart(2,'0')+'</span><span class="name"></span><span class="desc"></span>';b.querySelector('.name').textContent=p.name;b.querySelector('.desc').textContent=p.desc;b.onclick=()=>{selected=i;renderEffects();applyPreview()};$('effects').append(b)})}
-function applyPreview(){if(!sourceFile)return;video.style.filter=previewCSS(selected)}
-function previewCSS(i){return ['grayscale(1) sepia(1) hue-rotate(170deg) saturate(5)','invert(1) grayscale(1) scaleX(-1)','invert(1) grayscale(1) scaleX(-1) hue-rotate(170deg) saturate(4)','grayscale(1) contrast(1.8) sepia(1) saturate(4)','saturate(1.8) contrast(1.2)','saturate(1.4) contrast(1.1)','contrast(1.15) saturate(1.2)','contrast(1.7) saturate(2)','hue-rotate(35deg) saturate(1.8)','invert(1)','hue-rotate(180deg) saturate(1.5)','hue-rotate(180deg) saturate(2)','hue-rotate(180deg) saturate(2) contrast(1.4)','saturate(2.6) contrast(1.3)','brightness(0)','hue-rotate(45deg) saturate(2.3)'][i]}
+function applyPreview(){if(!sourceFile)return;const effect=previewEffects[selected]||{};video.style.filter=effect.filter||'none';video.style.transform=effect.transform||'none';video.style.transformOrigin='center center';video.style.opacity=effect.opacity||'1';video.style.clipPath=effect.clipPath||'none';$('status').textContent='Preview effect: '+presets[selected].name+'. Export will use the matching FFmpeg preset.'}
+const previewEffects=[
+{filter:'grayscale(1) sepia(1) hue-rotate(175deg) saturate(7) contrast(1.25)'}, 
+{filter:'invert(1) grayscale(1) contrast(1.35)',transform:'scaleX(-1)'},
+{filter:'invert(1) grayscale(1) hue-rotate(175deg) saturate(7) contrast(1.2)',transform:'scaleX(-1)'},
+{filter:'grayscale(1) contrast(2.2) sepia(1) hue-rotate(320deg) saturate(8)'},
+{filter:'saturate(2.4) contrast(1.45) hue-rotate(190deg)'},
+{filter:'saturate(1.8) contrast(1.25) blur(.35px)'},
+{filter:'grayscale(.35) contrast(1.8) saturate(.5)'},
+{filter:'contrast(2.4) saturate(3.2) hue-rotate(35deg)'},
+{filter:'sepia(.65) hue-rotate(330deg) saturate(2.4) contrast(1.25)'},
+{filter:'invert(1)'},
+{filter:'url(#none) hue-rotate(145deg) saturate(1.8)'},
+{filter:'hue-rotate(215deg) saturate(2.2) contrast(1.25)',transform:'scaleX(-1)'},
+{filter:'hue-rotate(180deg) saturate(2.4) contrast(1.6)',transform:'scaleX(-1)'},
+{filter:'saturate(3.2) contrast(1.55) brightness(1.08)'},
+{filter:'brightness(0)'},
+{filter:'hue-rotate(70deg) saturate(3) contrast(1.55)',transform:'scale(1.035)'}
+];
 let currentVideoUrl=null;
 function importVideo(f){if(!f)return;const looksLikeVideo=(f.type&&f.type.startsWith('video/'))||/\\.(mp4|mov|webm|m4v|avi|mkv)$/i.test(f.name);if(!looksLikeVideo){$('status').textContent='Choose a supported video file (MP4, MOV, WebM, M4V, AVI or MKV).';return}if(currentVideoUrl)URL.revokeObjectURL(currentVideoUrl);sourceFile=f;currentVideoUrl=URL.createObjectURL(f);video.pause();video.removeAttribute('src');video.load();video.src=currentVideoUrl;video.classList.remove('hidden');$('empty').classList.add('hidden');$('filename').textContent=f.name;$('duration').textContent='Loading video…';$('play').disabled=false;$('reset').disabled=false;$('export').disabled=false;$('exportHint').textContent='Ready to render '+f.name;$('status').textContent='Video selected — preparing preview…';video.onloadedmetadata=()=>{$('duration').textContent=formatTime(video.duration);$('status').textContent='Video ready. Select an effect and export.'};video.onerror=()=>{$('duration').textContent='Preview unavailable';$('status').textContent='The browser cannot decode this video. Try an MP4 encoded with H.264 video and AAC audio.'};applyPreview()}
 fileInput.addEventListener('change',()=>{importVideo(fileInput.files?.[0]);fileInput.value=''});
