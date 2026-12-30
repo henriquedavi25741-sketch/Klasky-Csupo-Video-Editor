@@ -41,7 +41,7 @@ const presets=[
 {name:'Invert Color',desc:'Negative color image',v:'negate',a:'anull'},
 {name:'RGB to BGR',desc:'Swap red and blue channels',v:'format=rgba,colorchannelmixer=rr=0:rb=1:gg=1:bb=0:br=1,format=yuv420p',a:'anull'},
 {name:'RGB to BGR Reversed',desc:'Reverse channel swap',v:'format=rgba,colorchannelmixer=rr=0:rb=1:gg=1:bb=0:br=1,negate,format=yuv420p',a:'anull'},
-{name:'Confusion Reversed',desc:'Reverse video and color cycle',v:'hue=h=180:s=2.0,eq=contrast=1.4',a:'areverse'},
+{name:'Confusion Reversed',desc:'Reverse video and color cycle',v:'reverse,hue=h=180:s=2.0,eq=contrast=1.4',a:'areverse'},
 {name:'Sponge',desc:'Saturated cartoon-like treatment',v:'eq=saturation=2.6:contrast=1.3:gamma=0.9,unsharp=5:5:0.8',a:'acompressor=threshold=0.08:ratio=4'},\n{name:'Pitch Black',desc:'Crush the picture to pure black',v:'lutrgb=r=0:g=0:b=0',a:'anull'},\n{name:'Crazy Diamond',desc:'Wobbling diamond-like color distortion',v:'rotate=0.12*sin(2*PI*t):c=black,eq=saturation=2.3:contrast=1.35',a:'aecho=0.8:0.88:35|70:0.35|0.18'}
 ];
 let selected=0, sourceFile=null, ffmpeg=null, loaded=false, busy=false;
