@@ -30,8 +30,8 @@ import { toBlobURL } from 'https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist
 const $=id=>document.getElementById(id), video=$('video'), fileInput=$('file');
 const presets=[
 {name:'G Major 4 Confusion',desc:'Gradient Map (blue ramp) · pitch 0 and −5 semitones',v:"format=rgb24,geq=r='0':g='0':b='255*lum(X,Y)',format=yuv420p",a:'MIX_PITCH_-5'},
-{name:'Confusion',desc:'Mirror: Reflect Left · Lab-style inverted luminosity · reversed audio',v:"hflip,eq=contrast=1.15:brightness=0.02,negate,hflip",a:'areverse'},
-{name:'Confusion G Major 4',desc:'G Major 4 gradient + Confusion mirror/luminosity · reversed audio',v:"hflip,format=rgb24,geq=r='0':g='0':b='255*(1-lum(X,Y))',format=yuv420p",a:'areverse'},
+{name:'Confusion',desc:'Mirror: Reflect Left · Lab-style inverted luminosity · reversed audio',v:"hflip,negate",a:'areverse'},
+{name:'Confusion G Major 4',desc:'G Major 4 gradient + Confusion mirror/luminosity · reversed audio',v:"hflip,negate,format=rgb24,geq=r='0':g='0':b='255*lum(X,Y)',format=yuv420p",a:'areverse'},
 {name:'G Major 3',desc:'Channel Blend: Red Only · TV-style scanlines (Line sync 0.5000) · pitch 0 and −6',v:"format=rgb24,colorchannelmixer=rr=1:rg=0:rb=0:gr=0:gg=0:gb=0:br=0:bg=0:bb=0,geq=r='r(X,Y)*(0.96+0.04*sin(PI*Y+0.5))':g='0':b='0',format=yuv420p",a:'MIX_PITCH_-6'},
 {name:'Chorded with Il Vocoex G Major',desc:'Gradient Map · carrier/modulator vocoder-style processing',v:"format=rgb24,geq=r='255':g='255*min(1,max(0,(lum(X,Y)-0.333333)*1.5))':b='255',format=yuv420p",a:'VOCODER'},
 {name:'Crying with Wave',desc:'Wavy image with echoing audio',v:'format=rgb24,geq=r=r(X+8*sin(Y/18),Y):g=g(X+8*sin(Y/18),Y):b=b(X+8*sin(Y/18),Y),format=yuv420p',a:'aecho=0.8:0.9:120|240:0.45|0.25'},
