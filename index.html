@@ -29,9 +29,9 @@ import { FFmpeg } from 'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist
 import { toBlobURL } from 'https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js';
 const $=id=>document.getElementById(id), video=$('video'), fileInput=$('file');
 const presets=[
-{name:'G Major 4 Confusion',desc:'Gradient Map (blue ramp) · pitch 0 and −5 semitones',v:"format=rgb24,geq=r='0':g='0':b='255*max(0,min(1,(lum(X,Y)-170 )*3))',format=yuv420p",a:'MIX_PITCH_-5'},
-{name:'Confusion',desc:'Mirror: Reflect Left + Lab Adjust: Invert Luminosity · reversed audio',v:"hflip,lutyuv=y='negval':u='val':v='val',format=yuv420p",a:'areverse'},
-{name:'Confusion G Major 4',desc:'Confusion + G Major 4 blue Gradient Map mixed 50/50 · reversed audio',v:'null',vGraph:"[0:v]split=2[confIn][gmIn];[confIn]hflip,lutyuv=y='negval':u='val':v='val'[conf];[gmIn]format=rgb24,geq=r='0':g='0':b='255*max(0,min(1,(lum(X,Y)-170)*0.0117647))'[gm];[conf][gm]blend=all_mode=average,format=yuv420p[vout]",a:'areverse'},
+{name:'G Major 4 Confusion',desc:'Gradient Map (blue ramp) · pitch 0 and −5 semitones',v:"format=gray,format=rgb24,lutrgb=r=0:g=0:b=val,format=yuv420p",a:'MIX_PITCH_-5'},
+{name:'Confusion',desc:'Mirror: Reflect Left + Lab Adjust: Invert Luminosity · reversed audio',v:"hflip,lutyuv=y=negval,format=yuv420p",a:'areverse'},
+{name:'Confusion G Major 4',desc:'Confusion + G Major 4 blue Gradient Map mixed 50/50 · reversed audio',v:'null',vGraph:"[0:v]split=2[confIn][gmIn];[confIn]hflip,lutyuv=y=negval[conf];[gmIn]format=gray,format=rgb24,lutrgb=r=0:g=0:b=val[gm];[conf][gm]blend=all_mode=average,format=yuv420p[vout]",a:'areverse'},
 {name:'G Major 3',desc:'Channel Blend: Red Only + TV Simulator-style scanlines (Line sync 0.5000) · pitch 0 + −6',v:"format=rgb24,colorchannelmixer=rr=1:rg=0:rb=0:gr=0:gg=0:gb=0:br=0:bg=0:bb=0,geq=r='r(X,Y)*(0.96+0.04*sin(PI*Y+0.5))':g='0':b='0',format=yuv420p",a:'MIX_PITCH_-6'},
 {name:'Chorded with Il Vocodex G Major',desc:'Gradient Map R 255/255/255/255 · G 0/0/255/255 · B 255/255/255/255 + carrier/modulator vocoder',v:"format=rgb24,geq=r='255':g='255*max(0,min(1,(lum(X,Y)-85)*0.0117647))':b='255',format=yuv420p",a:'VOCODER'},
 {name:'Crying with Wave',desc:'Wavy image with echoing audio',v:'format=rgb24,geq=r=r(X+8*sin(Y/18),Y):g=g(X+8*sin(Y/18),Y):b=b(X+8*sin(Y/18),Y),format=yuv420p',a:'aecho=0.8:0.9:120|240:0.45|0.25'},
@@ -49,7 +49,7 @@ const presets=[
 let selected=0, sourceFile=null, ffmpeg=null, loaded=false, busy=false;
 function renderEffects(){ $('effects').innerHTML='';presets.forEach((p,i)=>{const b=document.createElement('button');b.className='effect'+(i===selected?' active':'');b.innerHTML='<span class="tag">PRESET '+String(i+1).padStart(2,'0')+'</span><span class="name"></span><span class="desc"></span>';b.querySelector('.name').textContent=p.name;b.querySelector('.desc').textContent=p.desc;b.onclick=()=>{selected=i;renderEffects();applyPreview()};$('effects').append(b)})}
 function applyPreview(){if(!sourceFile)return;video.style.filter=previewCSS(selected)}
-function previewCSS(i){return ['brightness(0) saturate(0)','hue-rotate(0deg) saturate(0) scaleX(-1)','brightness(0) saturate(0) scaleX(-1)','grayscale(1) contrast(1.8) sepia(1) saturate(4)','saturate(1.8) contrast(1.2)','saturate(1.4) contrast(1.1)','contrast(1.15) saturate(1.2)','contrast(1.7) saturate(2)','hue-rotate(35deg) saturate(1.8)','invert(1)','hue-rotate(180deg) saturate(1.5)','hue-rotate(180deg) saturate(2)','hue-rotate(180deg) saturate(2) contrast(1.4)','saturate(2.6) contrast(1.3)','brightness(0)','hue-rotate(45deg) saturate(2.3)'][i]}
+function previewCSS(i){return ['grayscale(1) sepia(1) hue-rotate(170deg) saturate(5)','invert(1) grayscale(1) scaleX(-1)','invert(1) grayscale(1) scaleX(-1) hue-rotate(170deg) saturate(4)','grayscale(1) contrast(1.8) sepia(1) saturate(4)','saturate(1.8) contrast(1.2)','saturate(1.4) contrast(1.1)','contrast(1.15) saturate(1.2)','contrast(1.7) saturate(2)','hue-rotate(35deg) saturate(1.8)','invert(1)','hue-rotate(180deg) saturate(1.5)','hue-rotate(180deg) saturate(2)','hue-rotate(180deg) saturate(2) contrast(1.4)','saturate(2.6) contrast(1.3)','brightness(0)','hue-rotate(45deg) saturate(2.3)'][i]}
 let currentVideoUrl=null;
 function importVideo(f){if(!f)return;const looksLikeVideo=(f.type&&f.type.startsWith('video/'))||/\\.(mp4|mov|webm|m4v|avi|mkv)$/i.test(f.name);if(!looksLikeVideo){$('status').textContent='Choose a supported video file (MP4, MOV, WebM, M4V, AVI or MKV).';return}if(currentVideoUrl)URL.revokeObjectURL(currentVideoUrl);sourceFile=f;currentVideoUrl=URL.createObjectURL(f);video.pause();video.removeAttribute('src');video.load();video.src=currentVideoUrl;video.classList.remove('hidden');$('empty').classList.add('hidden');$('filename').textContent=f.name;$('duration').textContent='Loading video…';$('play').disabled=false;$('reset').disabled=false;$('export').disabled=false;$('exportHint').textContent='Ready to render '+f.name;$('status').textContent='Video selected — preparing preview…';video.onloadedmetadata=()=>{$('duration').textContent=formatTime(video.duration);$('status').textContent='Video ready. Select an effect and export.'};video.onerror=()=>{$('duration').textContent='Preview unavailable';$('status').textContent='The browser cannot decode this video. Try an MP4 encoded with H.264 video and AAC audio.'};applyPreview()}
 fileInput.addEventListener('change',()=>{importVideo(fileInput.files?.[0]);fileInput.value=''});
@@ -58,17 +58,22 @@ $('play').onclick=()=>video.paused?video.play():video.pause();$('reset').onclick
 function setProgress(n,label){$('bar').style.width=n+'%';$('percent').textContent=Math.round(n)+'%';$('progressText').textContent=label}
 async function initFFmpeg(){if(ffmpeg)return ffmpeg;ffmpeg=new FFmpeg();ffmpeg.on('progress',({progress})=>setProgress(Math.max(0,Math.min(99,progress*100)),'Rendering'));ffmpeg.on('log',({message})=>{if(/error/i.test(message))$('status').textContent=message.slice(0,150)});$('status').textContent='Loading video engine…';const base='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm';await ffmpeg.load({coreURL:await toBlobURL(base+'/ffmpeg-core.js','text/javascript'),wasmURL:await toBlobURL(base+'/ffmpeg-core.wasm','application/wasm')});return ffmpeg}
 $('export').onclick=async()=>{if(!sourceFile||busy)return;busy=true;$('export').disabled=true;$('status').textContent='Preparing export…';setProgress(0,'Starting');try{const engine=await initFFmpeg();const ext=(sourceFile.name.split('.').pop()||'mp4').toLowerCase();const input='source.'+ext;await engine.writeFile(input,new Uint8Array(await sourceFile.arrayBuffer()));const p=presets[selected];const output='klasky-csupo-export.mp4';let args=['-i',input];
-if(p.vGraph){args.push('-filter_complex',p.vGraph,'-map','[vout]');}else{args.push('-vf',p.v);}
 if(p.a.startsWith('MIX_PITCH_')){
  const semitones=Number(p.a.split('_')[2]);
  const ratio=Math.pow(2,semitones/12);
  const tempo=1/ratio;
- args.push('-filter_complex',`${p.vGraph?'': ''}[0:a]asplit=2[clean][shiftin];[shiftin]asetrate=48000*${ratio},aresample=48000,atempo=${tempo}[shifted];[clean][shifted]amix=inputs=2:weights=0.5 0.5:normalize=0[aout]`,'-map','0:v:0','-map','[aout]');
+ const audioGraph=`[0:a]asplit=2[clean][shiftin];[shiftin]asetrate=48000*${ratio},aresample=48000,atempo=${tempo}[shifted];[clean][shifted]amix=inputs=2:weights=0.5 0.5:normalize=0[aout]`;
+ if(p.vGraph){args.push('-filter_complex',p.vGraph+';'+audioGraph,'-map','[vout]','-map','[aout]');}
+ else{args.push('-vf',p.v,'-filter_complex',audioGraph,'-map','0:v:0','-map','[aout]');}
 }else if(p.a==='VOCODER'){
  const duration=Number.isFinite(video.duration)?video.duration:60;
- args.push('-filter_complex',`sine=frequency=110:sample_rate=48000:duration=${duration}[carrier];[0:a]aresample=48000,volume=1[modulator];[carrier][modulator]vocoder=bands=32:bandwidth=1:mix=1[aout]`,'-map','0:v:0','-map','[aout]');
+ const audioGraph=`sine=frequency=110:sample_rate=48000:duration=${duration}[carrier];[0:a]aresample=48000,volume=1[modulator];[carrier][modulator]vocoder=bands=32:bandwidth=1:mix=1[aout]`;
+ if(p.vGraph){args.push('-filter_complex',p.vGraph+';'+audioGraph,'-map','[vout]','-map','[aout]');}
+ else{args.push('-vf',p.v,'-filter_complex',audioGraph,'-map','0:v:0','-map','[aout]');}
+}else if(p.vGraph){
+ args.push('-filter_complex',p.vGraph+`;[0:a]${p.a}[aout]`,'-map','[vout]','-map','[aout]');
 }else{
- if(!p.vGraph)args.push('-af',p.a);else args.push('-af',p.a);
+ args.push('-vf',p.v,'-af',p.a);
 }
 args.push('-c:v','libx264','-preset','ultrafast','-crf','20','-c:a','aac','-b:a','192k','-movflags','+faststart','-pix_fmt','yuv420p',output);const ok=await engine.exec(args);if(ok!==0)throw new Error('FFmpeg could not finish this export. Try another preset or MP4 file.');setProgress(100,'Complete');const data=await engine.readFile(output);const url=URL.createObjectURL(new Blob([data.buffer],{type:'video/mp4'}));const a=document.createElement('a');a.href=url;a.download='klasky-csupo-'+presets[selected].name.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.mp4';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);$('status').textContent='Export complete — your MP4 download has started.'}catch(e){console.error(e);$('status').textContent='Export failed: '+(e?.message||String(e));$('progressText').textContent='Failed'}finally{busy=false;$('export').disabled=!sourceFile}}
 renderEffects();
