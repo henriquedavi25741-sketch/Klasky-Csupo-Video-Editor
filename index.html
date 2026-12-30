@@ -29,11 +29,11 @@ import { FFmpeg } from 'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist
 import { toBlobURL } from 'https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js';
 const $=id=>document.getElementById(id), video=$('video'), fileInput=$('file');
 const presets=[
-{name:'G Major 4 Confusion',desc:'Gradient Map (blue ramp) · pitch 0 and −5 semitones',v:"format=rgb24,geq=r='0':g='0':b='255*lum(X,Y)',format=yuv420p",a:'MIX_PITCH_-5'},
-{name:'Confusion',desc:'Mirror: Reflect Left · Lab-style inverted luminosity · reversed audio',v:"hflip,negate",a:'areverse'},
-{name:'Confusion G Major 4',desc:'G Major 4 gradient + Confusion mirror/luminosity · reversed audio',v:"hflip,negate,format=rgb24,geq=r='0':g='0':b='255*lum(X,Y)',format=yuv420p",a:'areverse'},
+{name:'G Major 4 Confusion',desc:'Gradient Map (blue ramp) · pitch 0 and −5 semitones',v:"format=rgb24,geq=r='0':g='0':b='255*max(0,min(1,(lum(X,Y)-0.666667)*3))',format=yuv420p",a:'MIX_PITCH_-5'},
+{name:'Confusion',desc:'Mirror: Reflect Left · Lab-style inverted luminosity · reversed audio',v:"hflip,lutyuv=y='negval':u='val':v='val',format=yuv420p",a:'areverse'},
+{name:'Confusion G Major 4',desc:'G Major 4 gradient + Confusion mirror/luminosity · reversed audio',v:"hflip,format=rgb24,geq=r='0':g='0':b='255*max(0,min(1,(lum(X,Y)-0.666667)*3))',format=yuv420p",a:'areverse',a:'areverse'},
 {name:'G Major 3',desc:'Channel Blend: Red Only · TV-style scanlines (Line sync 0.5000) · pitch 0 and −6',v:"format=rgb24,colorchannelmixer=rr=1:rg=0:rb=0:gr=0:gg=0:gb=0:br=0:bg=0:bb=0,geq=r='r(X,Y)*(0.96+0.04*sin(PI*Y+0.5))':g='0':b='0',format=yuv420p",a:'MIX_PITCH_-6'},
-{name:'Chorded with Il Vocoex G Major',desc:'Gradient Map · carrier/modulator vocoder-style processing',v:"format=rgb24,geq=r='255':g='255*min(1,max(0,(lum(X,Y)-0.333333)*1.5))':b='255',format=yuv420p",a:'VOCODER'},
+{name:'Chorded with Il Vocoex G Major',desc:'Gradient Map · carrier/modulator vocoder-style processing',v:"format=rgb24,geq=r='255':g='255*max(0,min(1,(lum(X,Y)-0.333333)*3))':b='255',format=yuv420p",a:'VOCODER'},
 {name:'Crying with Wave',desc:'Wavy image with echoing audio',v:'format=rgb24,geq=r=r(X+8*sin(Y/18),Y):g=g(X+8*sin(Y/18),Y):b=b(X+8*sin(Y/18),Y),format=yuv420p',a:'aecho=0.8:0.9:120|240:0.45|0.25'},
 {name:'Vocoded by Intel',desc:'Robotic metallic audio texture',v:'format=yuv420p,eq=contrast=1.15:saturation=1.2',a:'acrusher=bits=8:mix=0.35,highpass=f=180,lowpass=f=3500'},
 {name:'DMA',desc:'Digital glitch color treatment',v:'eq=contrast=1.7:saturation=2.0,noise=alls=12:allf=t',a:'acrusher=bits=7:mix=0.25,asoftclip'},
@@ -64,7 +64,8 @@ if(p.a.startsWith('MIX_PITCH_')){
  const tempo=1/ratio;
  args.push('-vf',p.v,'-filter_complex',`[0:a]asplit=2[clean][shiftin];[shiftin]asetrate=48000*${ratio},aresample=48000,atempo=${tempo}[shifted];[clean][shifted]amix=inputs=2:weights=0.5 0.5:normalize=0[aout]`,'-map','0:v:0','-map','[aout]');
 }else if(p.a==='VOCODER'){
- args.push('-vf',p.v,'-filter_complex','[0:a]asplit=2[carrier][modulator];[carrier][modulator]vocoder=bands=32:bandwidth=1:mix=0.8[aout]','-map','0:v:0','-map','[aout]');
+ const duration=Number.isFinite(video.duration)?video.duration:60;
+ args.push('-vf',p.v,'-filter_complex',`sine=frequency=110:sample_rate=48000:duration=${duration}[carrier];[0:a]aresample=48000,volume=1[modulator];[carrier][modulator]vocoder=bands=32:bandwidth=1:mix=1[aout]`,'-map','0:v:0','-map','[aout]');
 }else{
  args.push('-vf',p.v,'-af',p.a);
 }
